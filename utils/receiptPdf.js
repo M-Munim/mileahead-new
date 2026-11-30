@@ -3,6 +3,7 @@
 // jsPDF is loaded only when a receipt is made.
 
 import { OTHER_SERVICES_TITLE, couponApplies, COUPON_RATE } from './priceList';
+import { partWallet, walletPaymentText } from './wallet';
 
 const ORANGE = [245, 124, 0];
 const BLACK = [11, 11, 11];
@@ -97,7 +98,9 @@ export async function buildReceiptPdf(order, { walletBalance } = {}) {
       ? [[coupon ? `Coupon ${latin(order.couponSerial)} (${COUPON_RATE * 100}% off)` : latin(order.discount), saved > 0 ? `- ${qar(saved)}` : '—']]
       : []),
     ['Total', qar(order.total)],
-    ['Payment', [order.paymentMethod, order.paymentType, order.status === 'paid' ? 'Paid' : 'Unpaid'].filter(Boolean).map(latin).join(' · ')],
+    ['Payment', partWallet(order)
+      ? `${latin(walletPaymentText(order))} · Paid`
+      : [order.paymentMethod, order.paymentType, order.status === 'paid' ? 'Paid' : 'Unpaid'].filter(Boolean).map(latin).join(' · ')],
     // Paid from the wallet: what is left in it
     ...(walletBalance !== undefined && walletBalance !== null ? [['Wallet balance left', qar(walletBalance)]] : []),
   ];
