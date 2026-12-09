@@ -1,64 +1,133 @@
 'use client';
 
-import NextImage from 'next/image';
+import { useState } from 'react';
+import { Montserrat } from 'next/font/google';
 import { QRCodeSVG } from 'qrcode.react';
-import logo from '../../public/magic-track-logo.png';
-import { dayText, STATE_META } from '../../utils/membership';
+import { RotateCcw } from 'lucide-react';
+
+const cardFont = Montserrat({ subsets: ['latin'], weight: ['700'], display: 'swap' });
 
 /**
- * The virtual membership card as the customer sees it (client designs, Dec 2026):
- * Sedan = white and orange, SUV = black and orange, Family = blue.
+ * The virtual membership card exactly as in the client's PDF ("VIRTUAL
+ * MEMBERSHIP CARDS", Dec 2026): the PDF artwork is the picture, with the
+ * sample name, member number, plate and QR code taken out, and the card's
+ * own details placed in the same spots. Tap the card (or the button) to see
+ * the back: price, VIP washes and terms, also straight from the PDF.
+ *
+ * Every face is 1000 × 625 (public/membership/*.webp). Positions below are in
+ * those units and turned into percentages, so the card scales to any width.
  */
+const W = 1000;
+const H = 625;
+
 const DESIGN = {
-  sedan: { box: 'bg-gradient-to-br from-white via-gray-50 to-orange-50 text-gray-900 border-gray-200', label: 'VIRTUAL MEMBERSHIP CARD', accent: 'text-[#F97316]', muted: 'text-gray-500', stripe: 'from-[#F97316] to-amber-400' },
-  suv: { box: 'bg-gradient-to-br from-gray-950 via-gray-900 to-[#3a1d08] text-white border-gray-800', label: 'VIRTUAL MEMBERSHIP CARD', accent: 'text-[#FB923C]', muted: 'text-gray-400', stripe: 'from-[#F97316] to-amber-400' },
-  family: { box: 'bg-gradient-to-br from-white via-sky-50 to-blue-100 text-gray-900 border-blue-200', label: 'VIRTUAL FAMILY CARD', accent: 'text-blue-700', muted: 'text-gray-500', stripe: 'from-blue-600 to-sky-400' },
+  sedan: {
+    front: '/membership/sedan-front.webp',
+    back: '/membership/sedan-back.webp',
+    alt: 'Sedan / Saloon membership card',
+    text: '#111111',
+    qr: { x: 808, y: 304, w: 164, h: 155 },
+  },
+  suv: {
+    front: '/membership/suv-front.webp',
+    back: '/membership/suv-back.webp',
+    alt: 'SUV membership card',
+    text: '#ffffff',
+    qr: { x: 808, y: 302, w: 168, h: 156 },
+  },
+  family: {
+    front: '/membership/family-front.webp',
+    back: '/membership/family-back.webp',
+    alt: 'Family membership card',
+    text: '#0f172a',
+    qr: { x: 806, y: 305, w: 169, h: 156 },
+  },
 };
 
-export default function MembershipCard({ card }) {
-  const d = DESIGN[card.plan] || DESIGN.sedan;
-  const state = STATE_META[card.state] || STATE_META.active;
-  return (
-    <div className={`relative overflow-hidden rounded-2xl border shadow-lg w-full max-w-[420px] aspect-[1.6/1] p-4 flex flex-col ${d.box}`}>
-      <div className={`absolute -right-10 -bottom-10 w-48 h-16 rotate-[-20deg] bg-gradient-to-r ${d.stripe} opacity-80`} aria-hidden="true" />
-      <div className="relative flex items-start justify-between gap-2">
-        <div className="rounded-lg bg-black px-1.5 py-1 shadow-sm">
-          <NextImage src={logo} alt="Magic Track" className="h-11 w-auto" />
-        </div>
-        <div className={`text-right text-[10px] font-extrabold leading-tight tracking-wide ${d.accent}`}>{d.label}</div>
-      </div>
+// Where the details go (left edge and top of the capital letters), as in the PDF
+const NAME = { x: 53, y: 338, maxW: 320, size: 41 };
+const NUMBER = { x: 53, y: 419, maxW: 228, size: 37 };
+const PLATE = { x: 333, y: 419, maxW: 250, size: 37 };
 
-      <div className="relative flex-1 flex items-end justify-between gap-3 mt-2">
-        <div className="min-w-0 space-y-1.5">
-          <div>
-            <div className={`text-[9px] font-semibold tracking-wider ${d.muted}`}>MEMBER NAME</div>
-            <div className="text-base font-extrabold truncate">{card.holder_name || '—'}</div>
-          </div>
-          <div className="flex gap-4">
-            <div>
-              <div className={`text-[9px] font-semibold tracking-wider ${d.muted}`}>MEMBER NO.</div>
-              <div className="text-sm font-bold font-mono">{card.member_no || 'Not active yet'}</div>
+const pctX = (v) => `${(v / W) * 100}%`;
+const pctY = (v) => `${(v / H) * 100}%`;
+
+/** Font size in % of the card width (cqw), smaller for long text so it fits its space. */
+const fit = (text, { maxW, size }) => {
+  const width = String(text || '').length * 0.66 * size; // Montserrat bold: about 0.66 em per character
+  return `${(width > maxW ? (size * maxW) / width : size) / 10}cqw`;
+};
+
+/** One line of the card's details, placed by the top of its capitals. */
+function Field({ spot, color, children }) {
+  return (
+    <div
+      className="absolute whitespace-nowrap leading-none"
+      // line-height 1: Montserrat's capitals start about 0.17 em below the top of the line
+      style={{ left: pctX(spot.x), top: `calc(${pctY(spot.y)} - ${0.017 * spot.size}cqw)`, fontSize: fit(children, spot), color }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export default function MembershipCard({ card }) {
+  const [back, setBack] = useState(false);
+  const d = DESIGN[card.plan] || DESIGN.sedan;
+  const showQr = card.qr && card.state !== 'requested';
+  const qrSize = Math.min(d.qr.w, d.qr.h) - 12;
+
+  return (
+    <div className="w-full max-w-[460px]">
+      <button
+        type="button"
+        onClick={() => setBack((v) => !v)}
+        aria-label={back ? 'Show the front of the card' : 'Show the back of the card'}
+        className="block w-full [perspective:1600px] cursor-pointer"
+      >
+        <div
+          className="relative w-full aspect-[1000/625] transition-transform duration-500 [transform-style:preserve-3d]"
+          style={{ transform: back ? 'rotateY(180deg)' : 'none' }}
+        >
+          {/* Front: the PDF design with this card's details */}
+          <div
+            className={`absolute inset-0 [backface-visibility:hidden] rounded-[4%/6.4%] overflow-hidden shadow-xl ${cardFont.className}`}
+            style={{ containerType: 'inline-size' }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- fixed artwork, shown at its own size */}
+            <img src={d.front} alt={d.alt} className="absolute inset-0 w-full h-full select-none" draggable={false} />
+            <Field spot={NAME} color={d.text}>{card.holder_name || '—'}</Field>
+            <Field spot={NUMBER} color={d.text}>{card.member_no || '—'}</Field>
+            <Field spot={PLATE} color={d.text}>{card.plate}</Field>
+            <div
+              className="absolute bg-white rounded-[8%] grid place-items-center"
+              style={{ left: pctX(d.qr.x), top: pctY(d.qr.y), width: pctX(d.qr.w), height: pctY(d.qr.h) }}
+            >
+              {showQr ? (
+                <QRCodeSVG value={card.qr} size={256} level="M" marginSize={0} style={{ width: `${(qrSize / d.qr.w) * 100}%`, height: 'auto' }} />
+              ) : (
+                <span className="px-[6%] text-center font-sans text-gray-500 leading-tight" style={{ fontSize: '1.9cqw' }}>
+                  QR code after payment
+                </span>
+              )}
             </div>
-            <div>
-              <div className={`text-[9px] font-semibold tracking-wider ${d.muted}`}>VEHICLE PLATE NO.</div>
-              <div className="text-sm font-bold font-mono">{card.plate}</div>
-              {card.car_name && <div className={`text-[10px] font-medium truncate ${d.muted}`}>{card.car_name}</div>}
-            </div>
           </div>
-          <div className={`text-[10px] ${d.muted}`}>
-            {card.valid_until ? `Valid ${dayText(card.valid_from)} – ${dayText(card.valid_until)}` : state.label}
+
+          {/* Back: straight from the PDF */}
+          <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-[4%/6.4%] overflow-hidden shadow-xl">
+            {/* eslint-disable-next-line @next/next/no-img-element -- fixed artwork */}
+            <img src={d.back} alt={`${d.alt}, back`} className="absolute inset-0 w-full h-full select-none" draggable={false} />
           </div>
         </div>
-        <div className="shrink-0 text-center">
-          {card.qr && card.state !== 'requested' ? (
-            <div className="bg-white p-1.5 rounded-lg">
-              <QRCodeSVG value={card.qr} size={84} level="M" marginSize={0} />
-            </div>
-          ) : (
-            <div className="w-[96px] h-[96px] rounded-lg border-2 border-dashed border-current/30 grid place-items-center text-[10px] p-2 opacity-70">QR after payment</div>
-          )}
-          <div className={`mt-1 text-[9px] font-bold ${d.accent}`}>Scan for Access</div>
-        </div>
+      </button>
+      <div className="mt-2 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setBack((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900"
+        >
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> {back ? 'Show front' : 'Show back'}
+        </button>
       </div>
     </div>
   );
