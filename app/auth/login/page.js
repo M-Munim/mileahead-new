@@ -303,6 +303,8 @@ export default function LoginPage() {
             <p className="mt-1">{roleConfig[formData.role].description}</p>
           </div>
         </div>
+
+        <p className="text-center text-xs text-gray-400">Powered by One Bridge Technologies</p>
       </div>
 
       {toast && (
