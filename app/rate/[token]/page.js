@@ -62,7 +62,8 @@ export default function RatePage() {
         const res = await fetch(`${BASE_URL}${API_PATHS.FEEDBACK.PUBLIC(token)}`, { cache: 'no-store' });
         const body = await res.json().catch(() => ({}));
         if (!alive) return;
-        if (!res.ok) setError(res.status === 404 ? 'invalid' : body.message || 'invalid');
+        // success: true only from an updated server (an old one answers every address with a greeting)
+        if (!res.ok || body.success !== true) setError(res.status === 404 || res.ok ? 'invalid' : body.message || 'invalid');
         else setData(body.data);
       } catch {
         if (alive) setError('offline');
@@ -83,7 +84,7 @@ export default function RatePage() {
         body: JSON.stringify({ star, ...answers, comment: comment.trim() }),
       });
       const body = await res.json().catch(() => ({}));
-      if (res.ok) {
+      if (res.ok && body.success === true) {
         setData(body.data);
         setJustRated(true);
       } else if (res.status === 409) {

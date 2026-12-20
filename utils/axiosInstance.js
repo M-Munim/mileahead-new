@@ -455,18 +455,30 @@ export const jobCardService = {
 };
 
 // ---------- FEEDBACK (after-service WhatsApp request + ratings) ----------
+// A server without the feedback update answers every unknown address with
+// 200 and { message: 'Hello MagicTrack' } (no `success`). That must not look
+// like it worked (e.g. "Feedback request sent" when nothing was sent), so an
+// answer without success: true is an error, like a 404.
+export const FEEDBACK_NOT_LIVE = 'The server is not updated for customer feedback yet. Nothing was sent. Ask the team to update the server.';
+const feedbackCall = (request) => request.then((res) => {
+    if (res?.data?.success !== true) {
+        return Promise.reject({ status: 404, message: FEEDBACK_NOT_LIVE, data: res?.data });
+    }
+    return res;
+});
+
 export const feedbackService = {
     /** params: { page, limit, stars (low|mid|high), source (app|link), from, to (YYYY-MM-DD), search } → { rows, total, summary } */
-    list: (params) => api.get(API_PATHS.FEEDBACK.LIST, { params }),
+    list: (params) => feedbackCall(api.get(API_PATHS.FEEDBACK.LIST, { params })),
 
     /** → { auto, delay_minutes, repeat_days, template_name, google_review_url, ready, problems, template } */
-    getSettings: () => api.get(API_PATHS.FEEDBACK.SETTINGS),
+    getSettings: () => feedbackCall(api.get(API_PATHS.FEEDBACK.SETTINGS)),
 
     /** Super Admin. Only the fields given. */
-    saveSettings: (body) => api.put(API_PATHS.FEEDBACK.SETTINGS, body),
+    saveSettings: (body) => feedbackCall(api.put(API_PATHS.FEEDBACK.SETTINGS, body)),
 
     /** Send (or send again) the WhatsApp request for a collected order (backend id). */
-    send: (bookingId) => api.post(API_PATHS.FEEDBACK.SEND(bookingId)),
+    send: (bookingId) => feedbackCall(api.post(API_PATHS.FEEDBACK.SEND(bookingId))),
 };
 
 // ---------- EXPENSES (Super Admin) ----------
