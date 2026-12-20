@@ -33,7 +33,7 @@ export default function OrderFeedback({ order, onSend, busy }) {
           </div>
           {(rating.quality || rating.staff || rating.time) && (
             <p className="mt-1 text-[11px] text-gray-600">
-              {[rating.quality && `Wash ${rating.quality}/5`, rating.staff && `Staff ${rating.staff}/5`, rating.time && `Waiting ${rating.time}/5`].filter(Boolean).join(' · ')}
+              {[rating.quality && `Cleanliness ${rating.quality}/5`, rating.staff && `Staff ${rating.staff}/5`, rating.time && `Time ${rating.time}/5`].filter(Boolean).join(' · ')}
             </p>
           )}
           {rating.comment && <p className="mt-1 text-[12.5px] text-gray-800 whitespace-pre-line">&ldquo;{rating.comment}&rdquo;</p>}

@@ -389,7 +389,7 @@ export default function FeedbackPage() {
                 <SummaryCard
                   label="Quick questions"
                   value={questionsAverage(sum)}
-                  sub={`Wash ${sum.quality ?? '—'} · Staff ${sum.staff ?? '—'} · Waiting ${sum.time ?? '—'}`}
+                  sub={`Cleanliness ${sum.quality ?? '—'} · Staff ${sum.staff ?? '—'} · Time ${sum.time ?? '—'}`}
                 />
                 <SummaryCard
                   label="WhatsApp requests"
@@ -537,7 +537,7 @@ export default function FeedbackPage() {
                           <Stars value={r.star} />
                           {(r.quality || r.staff || r.time) && (
                             <span className="block mt-0.5 text-[11px] text-gray-500">
-                              {[r.quality && `Wash ${r.quality}`, r.staff && `Staff ${r.staff}`, r.time && `Waiting ${r.time}`].filter(Boolean).join(' · ')}
+                              {[r.quality && `Cleanliness ${r.quality}`, r.staff && `Staff ${r.staff}`, r.time && `Time ${r.time}`].filter(Boolean).join(' · ')}
                             </span>
                           )}
                           {low && <span className="block mt-0.5 text-[11px] font-semibold text-red-700">Call back</span>}

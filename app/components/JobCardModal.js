@@ -37,7 +37,7 @@ function CustomerRating({ job }) {
     return <p className="text-sm text-gray-500 border border-gray-200 px-3 py-2">Customer rating: not rated yet.</p>;
   }
   const low = r.star <= 2;
-  const parts = [r.quality && `Wash ${r.quality}`, r.staff && `Staff ${r.staff}`, r.time && `Waiting ${r.time}`].filter(Boolean);
+  const parts = [r.quality && `Cleanliness ${r.quality}`, r.staff && `Staff ${r.staff}`, r.time && `Time ${r.time}`].filter(Boolean);
   return (
     <div className={`border px-3 py-2 text-sm ${low ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50/60'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
