@@ -1,3 +1,8 @@
+// Site lock: while true, every address shows only the "Coming Soon" page
+// (app/coming-soon) — dashboard, login, kiosk, queue screen and customer links.
+// To open the site again, set this to false and deploy.
+const COMING_SOON = true;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -26,6 +31,13 @@ const nextConfig = {
       // in buttons, so the button opens this address and it forwards to WhatsApp.
       { source: '/chat', destination: 'https://wa.me/97451701605', permanent: false },
     ),
+  // beforeFiles: checked before the real pages and public files, so none can be
+  // opened. Only the build's own assets (/_next) and the site icons are let through.
+  rewrites: async () => ({
+    beforeFiles: COMING_SOON
+      ? [{ source: '/((?!_next/|favicon\\.ico$|apple-touch-icon\\.png$).*)', destination: '/coming-soon' }]
+      : [],
+  }),
   headers: async () => [
     {
       source: '/(.*)',
